@@ -1,0 +1,53 @@
+# Trial setup: starts by hand only, never on a push, a pull request or a release.
+#
+# It drafts content for one release and opens a pull request with it. A person
+# reviews. Nothing is merged or published.
+#
+# Origin comes from a fixed commit, because 0.4.0 is not on PyPI yet. After the
+# release, install 0.4.0 here instead.
+#
+# Needs the repository secret ANTHROPIC_API_KEY, and the setting "Allow GitHub
+# Actions to create and approve pull requests".
+
+name: Release content PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to draft content for.
+        required: true
+        default: v0.3.0
+        type: string
+
+permissions:
+  contents: write # create one new branch
+  pull-requests: write # open the pull request
+
+concurrency:
+  group: devrel-release-pr
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Origin
+        run: python -m pip install "devrel-origin @ git+https://github.com/dovzhikova/devrel-origin@a5b9309e0a5014d35887027170a89371aa7e7a24"
+      # .devrel/ stays out of this repository (see .gitignore), so the project
+      # files are made for this run only. The command reads the release through
+      # the GitHub API and needs no checkout.
+      - name: Set up a temporary project
+        run: >-
+          devrel init --non-interactive --name Origin
+          --url https://useorigin.co --github-repo dovzhikova/devrel-origin
+      - name: Draft the content and open a pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: devrel release pr "$RELEASE_TAG"
