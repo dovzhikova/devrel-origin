@@ -130,6 +130,27 @@ class TestMoxTaskParsing:
     def test_case_study(self, mox):
         assert mox._parse_content_type("Create a case study framework for DevOps") == "case_study"
 
+    @pytest.mark.parametrize(
+        ("task", "expected"),
+        [
+            ("Write social batch: our new blog and SEO article", "social"),
+            ("Write landing page copy: read the blog", "landing_page"),
+            ("Write blog post: how we use Twitter", "blog"),
+            ("Build campaign: blog launch", "campaign"),
+            ("Build campaign: cold email to CTOs", "email_campaign"),
+            ("v2.4.0: write LinkedIn posts", "social"),
+        ],
+    )
+    def test_the_request_wins_over_words_in_the_topic(self, mox, task, expected):
+        assert mox._parse_content_type(task) == expected
+
+    def test_social_is_edited_as_social(self):
+        from devrel_origin.core.mox import PIPELINE_CONTENT_TYPE_MAP
+        from devrel_origin.quality.style import DEFAULT_TARGETS
+
+        assert PIPELINE_CONTENT_TYPE_MAP["social"] == "social"
+        assert set(PIPELINE_CONTENT_TYPE_MAP.values()) <= set(DEFAULT_TARGETS)
+
     def test_linkedin_maps_to_social(self, mox):
         assert mox._parse_content_type("Write LinkedIn posts for the team") == "social"
 

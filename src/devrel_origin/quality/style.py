@@ -27,6 +27,7 @@ DEFAULT_TARGETS: dict[str, ContentTypeTargets] = {
     "tutorial": ContentTypeTargets(50, 65, 12, 18, "medium"),
     "blog_post": ContentTypeTargets(55, 70, 12, 20, "low-medium"),
     "landing_page": ContentTypeTargets(60, 75, 10, 15, "low"),
+    "social": ContentTypeTargets(55, 80, 6, 20, "low-medium"),
     "cold_email": ContentTypeTargets(65, 80, 10, 14, "low"),
     "battle_card": ContentTypeTargets(45, 60, 12, 18, "medium-high"),
 }

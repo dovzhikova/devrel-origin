@@ -24,14 +24,14 @@ logger = logging.getLogger(__name__)
 
 
 # Map Mox's parsed content_type to the editorial pipeline's vocabulary.
-# blog_post / landing_page exist verbatim in DEFAULT_TARGETS; the rest fall
+# blog_post / landing_page / social exist verbatim in DEFAULT_TARGETS; the rest fall
 # back to a sensible neighbour. Keep this in sync with CONTENT_KEYWORDS so
 # every routed type has an explicit entry — unmapped types log a warning
 # at the call site rather than silently defaulting.
 PIPELINE_CONTENT_TYPE_MAP: dict[str, str] = {
     "blog": "blog_post",
     "landing_page": "landing_page",
-    "social": "blog_post",
+    "social": "social",
     "campaign": "blog_post",
     "press_release": "blog_post",
     "case_study": "blog_post",
@@ -216,12 +216,28 @@ Never fake scarcity."""
         )
 
     def _parse_content_type(self, task: str) -> str:
-        """Determine content type from task string via keyword matching."""
-        task_lower = task.lower()
+        """Determine content type from task string via keyword matching.
+
+        The CLI sends "Write social batch: <topic>". What is asked for stands
+        before the colon, so a topic that says "blog" or "SEO" cannot turn a
+        social batch into a blog post.
+        """
+        head, colon, _ = task.partition(":")
+        asked = self._match_content_type(head) if colon else None
+        found = asked or self._match_content_type(task) or "blog"
+        # "Build campaign: cold email to ..." is an email campaign.
+        if asked == "campaign":
+            topic = task.lower()
+            if any(kw in topic for kw in self.CONTENT_KEYWORDS["email_campaign"]):
+                return "email_campaign"
+        return found
+
+    def _match_content_type(self, text: str) -> Optional[str]:
+        text = text.lower()
         for content_type, keywords in self.CONTENT_KEYWORDS.items():
-            if any(kw in task_lower for kw in keywords):
+            if any(kw in text for kw in keywords):
                 return content_type
-        return "blog"  # default
+        return None
 
     def _extract_upstream_context(
         self,
