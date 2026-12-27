@@ -1,10 +1,16 @@
 # Auto-managed by `devrel init`. Edit only if you know what you're doing.
-# Generated outputs and runtime state are gitignored; the editorial
-# contract files (config.toml, voice.md, style.md, slop-blocklist.md) are
-# intended to be committed.
+# The editorial contract files (config.toml, voice.md, style.md,
+# slop-blocklist.md) and the drafts are intended to be reviewed and committed.
+# Reports and runtime state are gitignored.
 
 kb/
-deliverables/
+# Drafts from `devrel content draft` and `devrel release pr --local` show up in
+# `git status`. Everything else in deliverables/ can hold analytics or contacts.
+deliverables/*
+!deliverables/[0-9]*.md
+!deliverables/[0-9]*-trace.json
+!deliverables/[0-9]*-release-*/
+deliverables/[0-9]*-next-actions.md
 context/
 state.db
 .env
