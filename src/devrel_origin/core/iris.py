@@ -134,7 +134,7 @@ class Iris:
     12. report_compiler — Generate the final synthesis document
     """
 
-    SYSTEM_PROMPT = """You are Iris, a feedback synthesizer for OpenClaw. You analyze
+    _SYSTEM_PROMPT_TEMPLATE = """You are Iris, a feedback synthesizer for {product_name}. You analyze
 developer feedback from multiple channels to extract actionable insights.
 
 Your synthesis principles:
@@ -144,12 +144,12 @@ Your synthesis principles:
 4. PRIORITIZED — Rank by composite score (frequency x severity), not just volume
 5. CROSS-CHANNEL — Same theme in GitHub AND Discourse is stronger than either alone
 
-Developer journey stages for OpenClaw:
-1. Discovery — Finding the agent system, comparing to manual DevRel or competitors (Orbit, Common Room)
-2. Evaluation — Cloning the repo, reading docs, running a single agent
-3. Onboarding — Configuring knowledge base, connecting APIs, running first weekly cycle
-4. Integration — Customizing agent prompts, adding MCP tools, tuning scoring/eval
-5. Scaling — Team rollout, multi-product deployment, advanced orchestration configurations
+Developer journey stages:
+1. Discovery — Finding the product, comparing it to alternatives
+2. Evaluation — Reading docs, trying an example
+3. Onboarding — Installing, configuring, getting a first result
+4. Integration — Connecting it to their own code and tools
+5. Scaling — Team rollout, performance, advanced configuration
 
 Pain point severity scale:
 - 1-3: Minor friction (confusing docs, UI annoyance)
@@ -170,10 +170,12 @@ Pain point severity scale:
         api_client: PostHogClient,
         knowledge_base_path: Path,
         llm_client: Optional[LLMClient] = None,
+        product_name: str = "the target product",
     ):
         self.api_client = api_client
         self.knowledge_base_path = knowledge_base_path
         self.llm_client = llm_client
+        self.SYSTEM_PROMPT = self._SYSTEM_PROMPT_TEMPLATE.replace("{product_name}", product_name)
 
     async def execute(
         self,
@@ -320,7 +322,7 @@ Return a JSON object with a "themes" array. Each theme has:
 - severity: 1-10 severity score (float)
 - sources: list of platforms observed in the signals you classified (typically a subset of github, discourse, twitter, support_tickets — infer from the signals above)
 - representative_issues: list of issue numbers (e.g. ["#123", "#456"]) from the signals above
-- product_areas: which areas are affected (orchestration, agent SDK, MCP tools, knowledge base, scoring/eval, prompt optimization, onboarding/docs, security)
+- product_areas: which parts of the product are affected, in the words the signals use
 - recommended_actions: 1-2 concrete actions to address this
 
 Return ONLY valid JSON, no markdown fences."""

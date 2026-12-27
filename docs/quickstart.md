@@ -73,8 +73,10 @@ Done. Next steps:
 
 Four files are intended to be committed: `config.toml`, `voice.md`,
 `style.md`, `slop-blocklist.md`. They encode the editorial contract.
-Diff and review them like any other source. Everything else is
-gitignored (deliverables, state DB, KB, context archive).
+Diff and review them like any other source. Drafts and their traces in
+`deliverables/` show up in `git status` too, so you can commit the ones you
+want reviewed. Everything else is gitignored (reports, state DB, KB, context
+archive).
 
 ## 3. Configure an LLM key
 

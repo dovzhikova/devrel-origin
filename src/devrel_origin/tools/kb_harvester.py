@@ -39,23 +39,30 @@ class HarvestedDoc:
     filename: str  # Sanitized filename for KB
 
 
-_product_url = os.getenv("PRODUCT_URL", "https://openclaw.ai")
-_github_repo = os.getenv("GITHUB_REPO", "openclaw/openclaw")
-
-DEFAULT_SOURCES: list[dict[str, str]] = [
-    {
-        "name": "Website Homepage",
-        "url": _product_url,
-        "source_type": "website",
-        "category": "about",
-    },
-    {
-        "name": "GitHub README",
-        "url": f"https://raw.githubusercontent.com/{_github_repo}/main/README.md",
-        "source_type": "github",
-        "category": "docs",
-    },
-]
+def default_sources(product_url: str = "", repo: str = "") -> list[dict[str, str]]:
+    """The product's homepage and README, as far as they are known."""
+    product_url = (product_url or os.getenv("PRODUCT_URL", "")).strip()
+    repo = (repo or os.getenv("GITHUB_REPO", "")).strip()
+    sources = []
+    if product_url:
+        sources.append(
+            {
+                "name": "Website Homepage",
+                "url": product_url,
+                "source_type": "website",
+                "category": "about",
+            }
+        )
+    if repo:
+        sources.append(
+            {
+                "name": "GitHub README",
+                "url": f"https://raw.githubusercontent.com/{repo}/HEAD/README.md",
+                "source_type": "github",
+                "category": "docs",
+            }
+        )
+    return sources
 
 
 class KBHarvester:
@@ -79,7 +86,7 @@ class KBHarvester:
     ):
         self.kb_path = Path(kb_path)
         self.firecrawl_api_key = firecrawl_api_key
-        self.sources = [HarvestSource(**s) for s in (sources or DEFAULT_SOURCES)]
+        self.sources = [HarvestSource(**s) for s in (sources or default_sources())]
         self._client = httpx.AsyncClient(timeout=30.0)
 
     async def close(self) -> None:

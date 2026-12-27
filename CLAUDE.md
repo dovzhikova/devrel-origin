@@ -122,11 +122,16 @@ src/devrel_origin/core/
                    breakdown. set_agent() for cost attribution.
   agent_config.py — YAML config loader. AgentConfig with product_name/product_url fields.
   types.py      — Shared TypedDict definitions for agent results.
+  release_pr.py — One GitHub release → one PR with drafted content. Evidence from
+                   the compare range, one LLM call per artifact, checks without a
+                   model, trace.json, PR text. Treats repo text as untrusted.
   video/        — Vox sub-modules (script parser, TTS, recorder, overlays, assembler).
 
 src/devrel_origin/tools/
   api_client.py     — Async PostHog API v2 client. Typed DTOs, retry-enabled.
   github_tools.py   — Async GitHub client. Issues, comments, profiles, labels.
+  github_releases.py — Release/compare reads, one new branch + one PR via the Git
+                      Data API. No merge or branch-update method on purpose.
   search_tools.py   — Web search (Firecrawl + Brave fallback), official docs via GitMCP.
   code_validator.py — Syntax validation: ast.parse() Python, delimiter JS, json.loads() JSON.
   notifications.py  — Telegram + email. NotificationConfig, NotificationService.
@@ -145,7 +150,7 @@ src/devrel_origin/tools/
                       Each isolates failures (returns []), Argus marks sources_ok.
   mcp_server.py     — MCP server. 14 tools via JSON-RPC over stdio transport.
 
-src/devrel_origin/cli/      Typer app + per-command modules. 24 verb / verb-
+src/devrel_origin/cli/      Typer app + per-command modules. 25 verb / verb-
                            group modules wired into a single Typer app.
 src/devrel_origin/cli/_common.py    Shared CLI helpers (find_paths_or_exit,
                                    build_atlas_or_exit, render_result,
@@ -263,7 +268,8 @@ class SharedContext:
 ANTHROPIC_API_KEY       — Anthropic API key for Claude calls
 
 # GitHub
-GITHUB_TOKEN            — GitHub PAT with repo read access
+GITHUB_TOKEN            — GitHub PAT with repo read access. `devrel release pr` needs
+                          Contents and Pull requests: read and write
 
 # Search
 FIRECRAWL_API_KEY       — Firecrawl API key (fc-...)
@@ -327,6 +333,10 @@ devrel listen --platforms reddit,hn
 devrel synthesize
 devrel experiment "Hypothesis text"
 
+# Release content PR (docs/cli/release.md)
+devrel release pr [TAG] [--dry-run | --local]
+devrel release install-workflow
+
 # Sales / Marketing
 devrel intel <competitor>
 devrel sales {outreach|battlecard|sequence} <arg>
@@ -388,6 +398,9 @@ pytest tests/ -v
 - **Content quality** — new content-producing agents must call `quality.editorial.run_pipeline`,
   not `generate_with_revision` directly. The single legacy revision loop
   is for fallback only (no .devrel/ project, or pipeline AbortLoud).
+  `core/release_pr.py` is the exception: one bounded call per file by default,
+  because its output goes to human review in a PR; `--editorial-mode full`
+  runs the pipeline.
 
 ---
 

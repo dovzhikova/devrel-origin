@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from devrel_origin.core.agent_config import AgentConfig, load_config
+from devrel_origin.core.llm_backends import ANTHROPIC_DEFAULT_MODEL
 
 
 class TestLoadConfig:
@@ -56,7 +57,7 @@ class TestAgentConfig:
         config = AgentConfig()
         agent_cfg = config.get_agent_config("sage")
         assert agent_cfg["temperature"] == 0.7
-        assert agent_cfg["model"] == "claude-sonnet-4-5-20250929"
+        assert agent_cfg["model"] == ANTHROPIC_DEFAULT_MODEL
         assert agent_cfg["max_tokens"] == 4096
 
     def test_get_agent_config_with_override(self):
@@ -64,7 +65,7 @@ class TestAgentConfig:
         kai_cfg = config.get_agent_config("kai")
         assert kai_cfg["temperature"] == 0.9
         assert kai_cfg["max_tokens"] == 8192
-        assert kai_cfg["model"] == "claude-sonnet-4-5-20250929"
+        assert kai_cfg["model"] == ANTHROPIC_DEFAULT_MODEL
 
     def test_get_agent_config_unknown_agent(self):
         config = AgentConfig()

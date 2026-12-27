@@ -18,7 +18,6 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_REPO = os.getenv("GITHUB_REPO", "openclaw/openclaw")
 GITHUB_API = "https://api.github.com"
 API_TIMEOUT = 30.0
 
@@ -79,9 +78,9 @@ class GitHubTools:
     def __init__(
         self,
         token: str = "",
-        repo: str = DEFAULT_REPO,
+        repo: str = "",
     ):
-        self.repo = repo
+        self.repo = (repo or os.getenv("GITHUB_REPO", "")).strip()
         headers: dict[str, str] = {
             "Accept": "application/vnd.github.v3+json",
         }
@@ -91,7 +90,15 @@ class GitHubTools:
             base_url=GITHUB_API,
             headers=headers,
             timeout=API_TIMEOUT,
+            event_hooks={"request": [self._require_repo]},
         )
+
+    async def _require_repo(self, request: httpx.Request) -> None:
+        if not self.repo:
+            raise ValueError(
+                "No GitHub repository. Set github_repo under [project] in "
+                ".devrel/config.toml, or GITHUB_REPO."
+            )
 
     async def close(self) -> None:
         await self._client.aclose()

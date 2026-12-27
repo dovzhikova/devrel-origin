@@ -76,6 +76,36 @@ def test_init_creates_devrel_gitignore(tmp_path):
     init_project(tmp_path, opts)
     body = (tmp_path / ".devrel" / ".gitignore").read_text()
     assert "kb/" in body
-    assert "deliverables/" in body
     assert "state.db" in body
     assert ".env" in body
+
+
+def test_git_offers_drafts_and_ignores_reports(tmp_path):
+    import subprocess
+
+    init_project(tmp_path, InitOptions(name="x", url="", github_repo=None))
+    folder = tmp_path / ".devrel" / "deliverables"
+    drafts = [
+        "20261227-101500-tutorial.md",
+        "20261227-101500-tutorial-trace.json",
+        "20261227-101500-release-v2.4.0/blog.md",
+    ]
+    reports = [
+        "20261227-101500-next-actions.md",
+        "analytics-2026-12-27.md",
+        "argus-brief-2026-12-27-amplify-x.md",
+        "2026-W52/outreach.md",
+        "dex-modules.json",
+    ]
+    for name in drafts + reports:
+        (folder / name).parent.mkdir(exist_ok=True)
+        (folder / name).write_text("x")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    out = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", str(folder)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert {p.removeprefix(".devrel/deliverables/") for p in out} == set(drafts)

@@ -2,7 +2,7 @@
 Search Tools — Web search, content retrieval, and documentation lookup.
 
 Provides tools for grounding agent outputs in real-world data:
-- OpenClaw documentation search
+- Product documentation search
 - General web search (via Firecrawl API)
 - URL content extraction
 """
@@ -15,9 +15,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-PRODUCT_DOCS_BASE = os.getenv("PRODUCT_URL", "https://openclaw.ai")
-GITHUB_REPO = os.getenv("GITHUB_REPO", "openclaw/openclaw")
-GITMCP_BASE = f"https://gitmcp.io/{GITHUB_REPO}"
+GITMCP_API = "https://gitmcp.io"
 FIRECRAWL_API = "https://api.firecrawl.dev/v1"
 BRAVE_API = "https://api.search.brave.com/res/v1"
 API_TIMEOUT = 20.0
@@ -36,7 +34,7 @@ class SearchResult:
 
 @dataclass
 class DocSection:
-    """A section from OpenClaw documentation."""
+    """A section from the product documentation."""
 
     title: str
     url: str
@@ -49,19 +47,28 @@ class SearchTools:
     Search and retrieval tools for content grounding.
 
     Supports:
-    - OpenClaw documentation search
+    - Product documentation search
     - Firecrawl web search API (primary), Brave Search API (fallback)
-    - OpenClaw community forum search
+    - Community forum search
     - URL content extraction (Firecrawl scrape with direct HTTP fallback)
 
     Usage::
 
         search = SearchTools(firecrawl_api_key="fc-...", brave_api_key="BSA...")
         results = await search.search_devrel_ai_agents_docs("agent orchestration")
-        web_results = await search.web_search("OpenClaw vs alternatives")
+        web_results = await search.web_search("AcmeTool vs alternatives")
     """
 
-    def __init__(self, firecrawl_api_key: str = "", brave_api_key: str = ""):
+    def __init__(
+        self,
+        firecrawl_api_key: str = "",
+        brave_api_key: str = "",
+        docs_url: str = "",
+        repo: str = "",
+    ):
+        # Empty means unknown: then no docs are looked up, never another product's.
+        self.docs_url = (docs_url or os.getenv("PRODUCT_URL", "")).strip().rstrip("/")
+        self.repo = (repo or os.getenv("GITHUB_REPO", "")).strip()
         self.firecrawl_api_key = firecrawl_api_key
         self.brave_api_key = brave_api_key
         self._client = httpx.AsyncClient(timeout=API_TIMEOUT)
@@ -69,7 +76,7 @@ class SearchTools:
     async def close(self) -> None:
         await self._client.aclose()
 
-    # -- OpenClaw Docs Search --------------------------------------
+    # -- Product Docs Search ---------------------------------------
 
     async def search_devrel_ai_agents_docs(self, query: str, limit: int = 10) -> list[SearchResult]:
         """
@@ -77,9 +84,11 @@ class SearchTools:
 
         Falls back to site-scoped web search if direct API unavailable.
         """
+        if not self.docs_url:
+            return []
         try:
             resp = await self._client.get(
-                f"{PRODUCT_DOCS_BASE}/api/search",
+                f"{self.docs_url}/api/search",
                 params={"q": query, "limit": limit},
             )
             if resp.status_code == 200:
@@ -87,7 +96,7 @@ class SearchTools:
                 return [
                     SearchResult(
                         title=hit.get("title", ""),
-                        url=f"{PRODUCT_DOCS_BASE}{hit.get('url', '')}",
+                        url=f"{self.docs_url}{hit.get('url', '')}",
                         snippet=hit.get("excerpt", ""),
                         source="product_docs",
                         relevance_score=hit.get("score", 0),
@@ -98,31 +107,33 @@ class SearchTools:
             logger.warning(f"Product docs search failed: {exc}")
 
         # Fallback: site-scoped web search
-        docs_domain = PRODUCT_DOCS_BASE.replace("https://", "").replace("http://", "")
+        docs_domain = self.docs_url.replace("https://", "").replace("http://", "")
         return await self.web_search(f"site:{docs_domain} {query}", limit=limit)
 
     # -- Official Docs (GitMCP) -------------------------------------------
 
     async def fetch_official_docs(self, topic: str, max_chars: int = 8000) -> str:
         """
-        Fetch official OpenClaw documentation via GitMCP.
+        Fetch the official product documentation via GitMCP.
 
-        Queries https://gitmcp.io/openclaw/openclaw for the given topic
+        Queries https://gitmcp.io/OWNER/REPO for the given topic
         to ensure content agents produce accurate, up-to-date information.
         Returns raw documentation text for cross-referencing.
         """
-        url = f"{GITMCP_BASE}"
-        try:
-            # Fetch the repo README / docs index first
-            content = await self.fetch_url_content(url, max_chars=max_chars)
-            if content:
-                logger.info(f"Fetched official docs from GitMCP ({len(content)} chars)")
-                return content
-        except Exception as exc:
-            logger.warning(f"GitMCP fetch failed: {exc}")
+        if self.repo:
+            try:
+                # Fetch the repo README / docs index first
+                content = await self.fetch_url_content(
+                    f"{GITMCP_API}/{self.repo}", max_chars=max_chars
+                )
+                if content:
+                    logger.info(f"Fetched official docs from GitMCP ({len(content)} chars)")
+                    return content
+            except Exception as exc:
+                logger.warning(f"GitMCP fetch failed: {exc}")
 
         # Fallback: search official docs site
-        logger.info("Falling back to OpenClaw docs search for official reference")
+        logger.info("Falling back to product docs search for official reference")
         results = await self.search_devrel_ai_agents_docs(topic, limit=5)
         if results:
             sections = []

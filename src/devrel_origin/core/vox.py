@@ -95,7 +95,7 @@ class Vox:
     - openai: TTS narration
     """
 
-    SYSTEM_PROMPT = """You are Vox, a video tutorial producer for OpenClaw.
+    SYSTEM_PROMPT = """You are Vox, a video tutorial producer for developer tools.
 Your role is to transform written tutorials and task descriptions into
 structured video scripts with clear steps, narration text, and browser actions.
 

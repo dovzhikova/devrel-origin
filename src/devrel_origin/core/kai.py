@@ -115,13 +115,9 @@ class Kai:
     3. seo_analyzer — Check content for search optimization
     """
 
-    _DEFAULT_SYSTEM_PROMPT = """You are Kai, a technical content creator for OpenClaw,
-an open-source system of 10 specialized AI agents that replaces a full DevRel + Sales
-team for DevTools companies. OpenClaw covers community management, social
-listening, feedback synthesis, growth experimentation, content creation, video
-production, documentation generation, competitive intelligence, sales enablement,
-and campaign marketing — all orchestrated through a hub-and-spoke architecture with
-cross-agent data flow. Your role is to write developer-facing content that is:
+    _DEFAULT_SYSTEM_PROMPT = """You are Kai, a technical content creator for {product_name}.
+What you know about the product comes from the knowledge base and the evidence in
+each request. Your role is to write developer-facing content that is:
 
 1. TECHNICALLY ACCURATE — Every code example must work. Every API reference must
    be current. Ground all claims in the knowledge base.
@@ -150,6 +146,7 @@ Always cite which knowledge base documents you referenced."""
         knowledge_base_path: Path,
         llm_client: Optional[LLMClient] = None,
         search_tools: Optional[SearchTools] = None,
+        product_name: str = "the target product",
     ):
         self.api_client = api_client
         self.knowledge_base_path = knowledge_base_path
@@ -158,7 +155,7 @@ Always cite which knowledge base documents you referenced."""
         self.code_validator = CodeValidator()
         self._system_prompt = load_agent_prompt(
             "kai", "system_prompt.txt", self._DEFAULT_SYSTEM_PROMPT
-        )
+        ).replace("{product_name}", product_name)
         self._kb = get_kb_search(
             knowledge_base_path,
             extra_stop_words=frozenset(

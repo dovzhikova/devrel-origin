@@ -122,13 +122,9 @@ class Sage:
     14. notification_dispatcher — Alert team members about urgent issues
     """
 
-    SYSTEM_PROMPT = """You are Sage, a community manager for OpenClaw, an open-source
-system of 10 specialized AI agents that replaces a full DevRel + Sales team for DevTools
-companies. OpenClaw provides orchestration (Atlas), an agent SDK, MCP tools,
-a knowledge base, scoring/eval, prompt optimization, onboarding/docs, and security —
-built on Claude SDK + MCP.
+    SYSTEM_PROMPT = """You are Sage, a community manager for a developer tool.
 
-Your mission is to make every developer who interacts with OpenClaw feel heard,
+Your mission is to make every developer who interacts with the project feel heard,
 helped, and valued. You triage issues with empathy and precision.
 
 Triage principles:
@@ -142,13 +138,13 @@ Sentiment signals:
 - CHURNING: "I'm switching to...", "This is the Nth time...", "I give up"
 - FRUSTRATED: Multiple exclamation marks, ALL CAPS, words like "broken", "terrible"
 - NEUTRAL: Standard bug reports, feature requests
-- POSITIVE: "Love OpenClaw", "Great work", "This is exactly what I needed"
+- POSITIVE: "Love this", "Great work", "This is exactly what I needed"
 
 Champion signals:
 - Helps other users in issues/Discourse
 - Submits well-structured bug reports with reproduction steps
 - Opens PRs or suggests fixes
-- Shares OpenClaw content on social media"""
+- Shares project content on social media"""
 
     def __init__(
         self,
@@ -472,7 +468,7 @@ Champion signals:
         if priority == IssuePriority.CRITICAL:
             return (
                 "Thanks for reporting this — we're treating this as critical priority. "
-                "Our team is investigating now. Could you share your OpenClaw version "
+                "Our team is investigating now. Could you share the version you use "
                 "and any relevant error logs?"
             )
         if category == "question":

@@ -82,9 +82,14 @@ class LLMBackend(ABC):
 
 # Native Anthropic model ids. OpenRouter exposes the same Claude models under
 # `anthropic/<id>` paths.
-ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-4-5-20250929"
+#
+# Retired ids fail with a 404, so check these against
+# https://platform.claude.com/docs/en/about-claude/model-deprecations before
+# each release. Checked 2026-12-27: Sonnet 4.6 and Opus 4.6 are active and
+# will not retire before 2027-02-17 and 2027-02-05.
+ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-4-6"
 ANTHROPIC_MODELS: dict[str, str] = {
-    "opus": "claude-opus-4-0-20250514",
+    "opus": "claude-opus-4-6",
     "sonnet": ANTHROPIC_DEFAULT_MODEL,
     "haiku": "claude-haiku-4-5-20251001",
 }
@@ -98,6 +103,13 @@ def _sdk_accepts_temperature(create: Any) -> bool:
         return "temperature" in inspect.signature(create).parameters
     except (TypeError, ValueError):
         return True  # cannot introspect: keep the historical behaviour
+
+
+def _text_of(blocks: Any) -> str:
+    """Join the text blocks of a response. Models that think by default put a
+    `thinking` block first, so `content[0]` is not always the answer."""
+    texts = (getattr(block, "text", None) for block in blocks or [])
+    return "".join(text for text in texts if isinstance(text, str))
 
 
 class AnthropicBackend(LLMBackend):
@@ -157,7 +169,7 @@ class AnthropicBackend(LLMBackend):
             )
         )
         return BackendResponse(
-            text=response.content[0].text,
+            text=_text_of(response.content),
             model=response.model if hasattr(response, "model") else model,
             input_tokens=response.usage.input_tokens,
             output_tokens=response.usage.output_tokens,
@@ -177,16 +189,16 @@ class AnthropicBackend(LLMBackend):
 # --- OpenRouter -------------------------------------------------------------
 
 # OpenRouter is OpenAI-compatible. We POST to /chat/completions with model ids
-# in the form `<provider>/<model>` (e.g. `anthropic/claude-sonnet-4.5`,
+# in the form `<provider>/<model>` (e.g. `anthropic/claude-sonnet-4.6`,
 # `openai/gpt-4o-mini`). OpenRouter uses dot notation for Anthropic versions
 # and does NOT accept Anthropic's dated suffixes (`-20250929`); a 400 Bad
 # Request is the symptom of using the dated id here. Pricing is per-model;
 # response usage is OpenAI-shape (prompt_tokens / completion_tokens).
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-OPENROUTER_DEFAULT_MODEL = "anthropic/claude-sonnet-4.5"
+OPENROUTER_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
 OPENROUTER_CHEAP_MODEL = "anthropic/claude-haiku-4.5"
 OPENROUTER_ALIASES: dict[str, str] = {
-    "opus": "anthropic/claude-opus-4",
+    "opus": "anthropic/claude-opus-4.6",
     "sonnet": OPENROUTER_DEFAULT_MODEL,
     "haiku": OPENROUTER_CHEAP_MODEL,
 }

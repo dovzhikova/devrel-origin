@@ -8,6 +8,7 @@ for engagement and flags reputation risks.
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -140,6 +141,13 @@ def _parse_result_date(result: Any) -> Optional[datetime]:
     return None
 
 
+def _spellings(brand: str) -> list[str]:
+    """Ways people write a product name: AcmeTool, acme-tool, acme tool."""
+    words = re.findall(r"[^\W_]+", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", brand).lower())
+    joined = [sep.join(words) for sep in ("", "-", " ")] if len(words) > 1 else []
+    return list(dict.fromkeys([brand.lower(), *joined]))
+
+
 # Platform-specific search query templates
 PLATFORM_QUERIES = {
     "reddit": "site:reddit.com {brand}",
@@ -171,10 +179,6 @@ class Echo:
     8. report_compiler — Generate social listening report
     """
 
-    BRAND_ALIASES: dict[str, list[str]] = {
-        "openclaw": ["openclaw", "open-claw", "open claw"],
-    }
-
     def __init__(
         self,
         api_client: PostHogClient,
@@ -182,12 +186,14 @@ class Echo:
         search_tools: Optional[SearchTools] = None,
         llm_client: Optional[LLMClient] = None,
         search_limit: int = 20,
+        product_name: str = "",
     ):
         self.api_client = api_client
         self.knowledge_base_path = knowledge_base_path
         self.search_tools = search_tools
         self.llm_client = llm_client
         self.search_limit = search_limit
+        self.product_name = product_name.strip()
 
     async def execute(
         self,
@@ -202,7 +208,7 @@ class Echo:
         """
         logger.info(f"Echo executing: {task[:80]}...")
 
-        brand = "OpenClaw"
+        brand = self.product_name
         mentions = await self._scan_all_platforms(brand)
 
         # Reclassify sentiment with LLM if available (much more accurate)
@@ -250,15 +256,16 @@ class Echo:
                 }
                 for m in sorted(mentions, key=lambda m: m.engagement, reverse=True)[:10]
             ],
-            "status": "scanned",
+            "status": "scanned" if brand else "no_product_name",
         }
 
     async def scan_weekly(
         self,
-        brand: str = "OpenClaw",
+        brand: Optional[str] = None,
         aliases: Optional[list[str]] = None,
     ) -> SocialListeningReport:
         """Run a full weekly social listening scan."""
+        brand = brand or self.product_name
         mentions = await self._scan_all_platforms(brand, aliases)
         platform_summaries = self._build_platform_summaries(mentions)
         engagement_ops = self._find_engagement_opportunities(mentions)
@@ -290,8 +297,11 @@ class Echo:
             logger.warning("No search tools configured — social scanning unavailable")
             return all_mentions
 
-        brand_lower = brand.lower()
-        known_aliases = self.BRAND_ALIASES.get(brand_lower, [brand_lower])
+        if not brand:
+            logger.warning("No product name. Set name under [project] in .devrel/config.toml")
+            return all_mentions
+
+        known_aliases = _spellings(brand)
         if aliases:
             known_aliases = list(set(known_aliases + [a.lower() for a in aliases]))
 
@@ -317,8 +327,8 @@ class Echo:
         """Parse a search result into a SocialMention if it mentions the brand."""
         text = f"{result.title} {result.snippet}".lower()
 
-        # Check if brand is actually mentioned
-        if not any(alias in text for alias in aliases):
+        # Whole words only, or "Origin" would match "original".
+        if not any(re.search(rf"(?<!\w){re.escape(a)}(?!\w)", text) for a in aliases):
             return None
 
         sentiment = self._classify_sentiment(text)
@@ -604,9 +614,9 @@ Return ONLY the JSON array, no commentary."""
     def _suggest_engagement_action(signals: list[str]) -> str:
         """Suggest what kind of engagement to do based on signals."""
         if any(s in signals for s in ["looking for", "recommend", "best tool"]):
-            return "Share how OpenClaw addresses their need with a helpful, non-salesy comment"
+            return "Share how your product addresses their need with a helpful, non-salesy comment"
         if any(s in signals for s in ["alternative to", "vs", "comparison"]):
-            return "Provide an honest comparison highlighting OpenClaw's strengths vs Orbit, Common Room, DevRev, or Chatwoot"
+            return "Provide an honest comparison with the alternatives they mention"
         if any(s in signals for s in ["how to", "anyone using"]):
             return "Share relevant documentation or tutorial link"
         if any(s in signals for s in ["migrating from", "should I use"]):

@@ -90,7 +90,7 @@ def _resolve_github_repo(paths: ProjectPaths) -> str:
     """Pick the GitHub repo Sage/etc should target.
 
     Order: GITHUB_REPO env > [project].github_repo in .devrel/config.toml >
-    empty string (GitHubTools falls back to its DEFAULT_REPO).
+    empty string.
     """
     env = os.environ.get("GITHUB_REPO", "").strip()
     if env:
@@ -174,13 +174,12 @@ def build_atlas_or_exit(paths: ProjectPaths, console: Console) -> Atlas:
     # Pax / Mox) in their no-tool branches even when keys were configured.
     github_token = os.environ.get("GITHUB_TOKEN", "").strip()
     github_repo = _resolve_github_repo(paths)
+    config = _load_agent_config(paths)
     if github_repo:
         # Public GitHub repositories can be read unauthenticated. Constructing
         # GitHubTools with an empty token still lets Sage/Rex/Argus use the
         # configured repo instead of silently falling back to no-tool mode.
         github_tools = GitHubTools(token=github_token, repo=github_repo)
-    elif github_token:
-        github_tools = GitHubTools(token=github_token)
     else:
         github_tools = None
 
@@ -191,6 +190,8 @@ def build_atlas_or_exit(paths: ProjectPaths, console: Console) -> Atlas:
         search_tools = SearchTools(
             firecrawl_api_key=os.environ.get("FIRECRAWL_API_KEY", ""),
             brave_api_key=os.environ.get("BRAVE_API_KEY", ""),
+            docs_url=config.product_url,
+            repo=github_repo,
         )
     else:
         search_tools = None
@@ -208,7 +209,7 @@ def build_atlas_or_exit(paths: ProjectPaths, console: Console) -> Atlas:
         llm_client=llm,
         github_tools=github_tools,
         search_tools=search_tools,
-        config=_load_agent_config(paths),
+        config=config,
         instantly_client=instantly_client,
         apollo_client=apollo_client,
         project_paths=paths,

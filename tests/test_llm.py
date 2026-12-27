@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from devrel_origin.core.llm import CritiqueResult, LLMClient
+from devrel_origin.core.llm import DEFAULT_MODEL, CritiqueResult, LLMClient
 
 
 class TestLLMClient:
@@ -52,7 +52,7 @@ class TestLLMClient:
 
     def test_default_model(self):
         client = LLMClient(api_key="test-key")
-        assert client.model == "claude-sonnet-4-5-20250929"
+        assert client.model == DEFAULT_MODEL
 
 
 class TestCritiqueResult:
