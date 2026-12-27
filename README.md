@@ -1,5 +1,9 @@
 # devrel-origin
 
+Origin is GitHub-native marketing for devtool companies: an open-source CLI that drafts posts and docs from your repository, for your team to review in Git.
+
+The CLI is free under the MIT license. You pay only your model provider. It is not Origin, the personal finance app at useorigin.com, which is a separate product from a different company.
+
 Turn repository changes into a draft your team can review in Git. Origin writes the draft and its source trace under `.devrel/deliverables/`. You choose which files to commit and open the pull request.
 
 [Inspect the PostHog session replay tutorial and its validation record](https://useorigin.co/docs/examples#posthog-session-replay-nextjs) · [Follow the quickstart](https://useorigin.co/quickstart)

@@ -22,6 +22,18 @@
   with a thinking block are read correctly.
 - **Haiku 4.5 costs were under-reported.** The price table said $0.80 / $4
   instead of $1 / $5 per million tokens.
+- **`devrel listen` searched for "OpenClaw".** It now searches for `name` under
+  `[project]` in `.devrel/config.toml`, and matches spellings such as
+  `acme-tool` and `acme tool`. The Kai, Sage, Iris, Nova and Vox prompts no
+  longer describe OpenClaw.
+- **`devrel marketing social` could write a blog post** when the topic said
+  "blog", "article" or "SEO". The command now decides, not the topic.
+- **New drafts were invisible to Git.** `devrel init` ignored all of
+  `deliverables/`. It now ignores only reports. Existing projects keep their
+  file: replace the `deliverables/` line in `.devrel/.gitignore` with the lines
+  from a fresh `devrel init`.
+- **Fresh installs failed with an Anthropic key.** The current `anthropic` SDK
+  has no `temperature` argument (#12).
 
 ## 0.3.0: anti-slop grounding + `devrel next` action queue (2026-07-26)
 

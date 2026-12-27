@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "devrel-origin"
 version = "0.3.0"
-description = "A 15-agent CLI that runs DevRel, sales, and marketing on your repo. BYO Anthropic or OpenRouter key."
+description = "Origin is GitHub-native marketing for devtool companies: an open-source CLI that drafts posts and docs from your repository, for your team to review in Git."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
