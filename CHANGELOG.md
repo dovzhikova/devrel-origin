@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0: a pull request with drafted content for each release
 
 ### Added
 

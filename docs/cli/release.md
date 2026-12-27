@@ -2,7 +2,7 @@
 
 After you publish a GitHub release, Origin drafts the content that goes with it and opens one pull request. Your team reviews it like any other change. Origin never merges, and merging only adds files to the repository: nothing is published, posted or emailed.
 
-Needs a `devrel-origin` version later than 0.3.0. Check with `devrel release --help`.
+Needs `devrel-origin` 0.4.0 or later. Check with `devrel release --help`.
 
 ## Set it up in GitHub Actions
 

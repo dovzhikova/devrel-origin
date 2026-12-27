@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "devrel-origin"
-version = "0.3.0"
+version = "0.4.0"
 description = "Origin is GitHub-native marketing for devtool companies: an open-source CLI that drafts posts and docs from your repository, for your team to review in Git."
 readme = "README.md"
 requires-python = ">=3.12"
