@@ -10,6 +10,7 @@ User-facing docs for `devrel-origin`. Internal architecture specs and implementa
 
 - [**`agents/argus.md`**](agents/argus.md) — the post-publish content performance analyst (the 13th agent, added in v0.2.4).
 - [**`cli/analytics.md`**](cli/analytics.md) — full reference for the `devrel analytics` subgroup: `report`, `history`, `diff`, `calibration`, `summary`.
+- [**`cli/release.md`**](cli/release.md) — `devrel release`: a pull request with drafted content for each GitHub release.
 
 ## Recipes
 

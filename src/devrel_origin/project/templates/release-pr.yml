@@ -1,0 +1,63 @@
+# Written by `devrel release install-workflow`.
+#
+# After you publish a GitHub release, this drafts the release content and opens
+# a pull request with it. A person reviews and merges. Nothing is published.
+#
+# Set up once:
+#   1. Settings > Secrets and variables > Actions: add ANTHROPIC_API_KEY
+#      (or OPENROUTER_API_KEY).
+#   2. Settings > Actions > General > Workflow permissions: turn on
+#      "Allow GitHub Actions to create and approve pull requests".
+#
+# If another workflow creates your releases with GITHUB_TOKEN, GitHub does not
+# send the `release` event. Add this as the last step of that workflow, in a job
+# with `permissions: {actions: write}`:
+#   - run: gh workflow run devrel-release-pr.yml -R "$GITHUB_REPOSITORY" -f tag="$GITHUB_REF_NAME"
+#     env:
+#       GH_TOKEN: ${{ github.token }}
+
+name: Release content PR
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag. Empty means the latest release.
+        required: false
+        type: string
+
+permissions:
+  contents: write # create one new branch
+  pull-requests: write # open the pull request
+
+concurrency:
+  group: devrel-release-pr-${{ github.event.release.tag_name || inputs.tag || 'latest' }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Only for .devrel/ (voice, style, config). The command itself uses the API.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Origin
+        run: python -m pip install "@@PACKAGE@@"
+      - name: Draft the content and open a pull request
+        working-directory: "@@WORKDIR@@"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Passed as a variable, never pasted into the script: tag names are
+          # chosen by whoever creates the release.
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: devrel release pr ${RELEASE_TAG:+"$RELEASE_TAG"}

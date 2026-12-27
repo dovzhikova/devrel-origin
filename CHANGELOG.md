@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`devrel release pr` drafts content for a GitHub release and opens one pull
+  request with it.** Release note, changelog entry, blog, social thread, email
+  digest and suggested docs updates, plus a `trace.json` that ties each claim
+  to a pull request, commit or file. Repeating it for the same release does
+  nothing. It never merges. `--dry-run` shows the plan and `--local` drafts
+  without touching GitHub.
+- **`devrel release install-workflow`** writes the GitHub Actions workflow that
+  runs it after each published release. See `docs/cli/release.md`.
+
+### Fixed
+
+- **Default Claude models were retired.** `claude-sonnet-4-5-20250929` stopped
+  answering on 2026-11-30, so every call on the default Anthropic backend
+  failed with a 404. The default is now `claude-sonnet-4-6` and the `opus`
+  alias is `claude-opus-4-6`, on Anthropic and OpenRouter. Answers that start
+  with a thinking block are read correctly.
+- **Haiku 4.5 costs were under-reported.** The price table said $0.80 / $4
+  instead of $1 / $5 per million tokens.
+
 ## 0.3.0: anti-slop grounding + `devrel next` action queue (2026-07-26)
 
 Phase B (roadmap items B2 + B3): a claim-grounding quality stage with a

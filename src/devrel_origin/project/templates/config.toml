@@ -22,3 +22,8 @@ opus_opt_in = true
 [budget]
 monthly_usd = 100.0
 warn_at_pct = 80
+
+# `devrel release pr`: content drafted after each GitHub release.
+# [release]
+# out_dir = "marketing"
+# artifacts = ["release-note", "changelog", "blog", "social", "email", "docs"]

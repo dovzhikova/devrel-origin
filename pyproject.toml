@@ -126,7 +126,7 @@ where = ["src"]
 include = ["devrel_origin*"]
 
 [tool.setuptools.package-data]
-"devrel_origin.project.templates" = ["*.toml", "*.md", "*.gitignore"]
+"devrel_origin.project.templates" = ["*.toml", "*.md", "*.gitignore", "*.yml"]
 
 [tool.pytest.ini_options]
 minversion = "7.0"

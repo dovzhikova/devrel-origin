@@ -4,6 +4,8 @@ Turn repository changes into a draft your team can review in Git. Origin writes 
 
 [Inspect the PostHog session replay tutorial and its validation record](https://useorigin.co/docs/examples#posthog-session-replay-nextjs) · [Follow the quickstart](https://useorigin.co/quickstart)
 
+For a GitHub release, [`devrel release pr`](docs/cli/release.md) drafts the content and opens the pull request itself. You review and merge.
+
 `devrel-origin` is a `pipx`-installable command-line tool that runs a 15-agent system against any project — community triage, social listening, theme extraction, growth experiments, content production, video tutorials, documentation, competitive intel, sales outreach, brand-consistent campaigns, and post-publish content performance analysis. Operates on a project repo the way `git`, `npm`, and `cargo` do.
 
 Every piece of content the system produces flows through an 8-stage editorial pipeline (developmental edit → line edit → copy edit → anti-slop → reader-persona test → readability check → brand audit) so output reads like senior-editor work, not generic AI prose.
@@ -104,6 +106,11 @@ devrel content audit FILE        run quality pipeline on existing draft
 devrel content slop FILE         run only the anti-slop pass
 devrel docs build                AST-based docs (Dex)
 devrel video record SCRIPT       screen-recorded tutorial (Vox)
+
+# Releases
+devrel release pr [TAG]          draft content for a release, open a pull request
+devrel release pr --dry-run      show the plan, no model call, nothing written
+devrel release install-workflow  run it after each published GitHub release
 
 # Sales
 devrel intel COMPETITOR
@@ -224,7 +231,7 @@ Edit with `devrel config set <key> <value>` or directly in your editor.
 | Variable | Required | Used by |
 |----------|----------|---------|
 | `ANTHROPIC_API_KEY` | yes | every LLM-using verb |
-| `GITHUB_TOKEN` | for triage | Sage |
+| `GITHUB_TOKEN` | for triage and release PRs | Sage, `devrel release pr` (Contents and Pull requests: read and write) |
 | `FIRECRAWL_API_KEY` | for KB harvest + intel | `kb add`, Echo, Rex |
 | `BRAVE_API_KEY` | optional fallback | search |
 | `INSTANTLY_API_KEY` | for cold-email sync | Pax, Mox |
@@ -260,6 +267,7 @@ The user-facing docs live in [`docs/`](docs/):
 - [`docs/troubleshooting.md`](docs/troubleshooting.md) — common failures and fixes (OpenRouter 400, missing keys, ungrounded content, quality-gate aborts)
 - [`docs/agents/argus.md`](docs/agents/argus.md) — content performance analyst, the 13th agent
 - [`docs/cli/analytics.md`](docs/cli/analytics.md) — full reference for the `devrel analytics` subgroup
+- [`docs/cli/release.md`](docs/cli/release.md) — a pull request with drafted content for each GitHub release
 - [`docs/cookbook.md`](docs/cookbook.md) — common recipes (calibration, weekly cron, multi-project rollups)
 
 Internal docs (architecture specs, implementation plans) live in [`docs/superpowers/`](docs/superpowers/).
