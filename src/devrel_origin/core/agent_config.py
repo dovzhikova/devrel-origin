@@ -8,12 +8,14 @@ from typing import Any
 
 import yaml
 
+from devrel_origin.core.llm_backends import ANTHROPIC_DEFAULT_MODEL
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_WORKFLOW_ORDER = ["sage", "iris", "nova", "kai"]
 DEFAULT_AGENT_CONFIG: dict[str, Any] = {
     "temperature": 0.7,
-    "model": "claude-sonnet-4-5-20250929",
+    "model": ANTHROPIC_DEFAULT_MODEL,
     "max_tokens": 4096,
 }
 DEFAULT_RETRY = {

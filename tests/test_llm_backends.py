@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import inspect
 import os
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
 import respx
 
-from devrel_origin.core.llm import LLMClient
+from devrel_origin.core.llm import MODEL_COSTS, LLMClient
 from devrel_origin.core.llm_backends import (
     ANTHROPIC_DEFAULT_MODEL,
+    ANTHROPIC_MODELS,
     AnthropicBackend,
     BackendResponse,
     OpenRouterBackend,
@@ -27,7 +29,7 @@ class TestAnthropicBackend:
         b = AnthropicBackend(api_key="k")
         assert b.resolve_alias("haiku") == "claude-haiku-4-5-20251001"
         assert b.resolve_alias("sonnet") == ANTHROPIC_DEFAULT_MODEL
-        assert b.resolve_alias("opus") == "claude-opus-4-0-20250514"
+        assert b.resolve_alias("opus") == "claude-opus-4-6"
 
     def test_resolve_alias_passes_through_unknown(self):
         b = AnthropicBackend(api_key="k")
@@ -58,6 +60,44 @@ class TestAnthropicBackend:
         assert out.input_tokens == 12
         assert out.output_tokens == 7
         assert out.model == "claude-sonnet-4-5-20250929"
+
+    @pytest.mark.asyncio
+    async def test_chat_skips_a_leading_thinking_block(self):
+        b = AnthropicBackend(api_key="k")
+        response = MagicMock()
+        response.content = [SimpleNamespace(type="thinking", thinking="..."), MagicMock(text="ok")]
+        response.usage.input_tokens = 1
+        response.usage.output_tokens = 1
+        response.usage.cache_creation_input_tokens = 0
+        response.usage.cache_read_input_tokens = 0
+        response.model = "m"
+        b._client.messages.create = AsyncMock(return_value=response)
+
+        out = await b.chat(
+            model="m", system_prompt="s", user_prompt="u", temperature=0.5, max_tokens=10
+        )
+        assert out.text == "ok"
+
+
+# Ids that https://platform.claude.com/docs/en/about-claude/model-deprecations
+# listed as retired on 2026-12-27. A request to any of them returns 404.
+RETIRED_IDS = {
+    "claude-3-5-haiku-20241022",
+    "claude-3-7-sonnet-20250219",
+    "claude-opus-4-0-20250514",
+    "claude-opus-4-1-20250805",
+    "claude-opus-4-20250514",
+    "claude-sonnet-4-20250514",
+    "claude-sonnet-4-5-20250929",
+}
+
+
+def test_no_default_or_alias_points_at_a_retired_model():
+    assert not RETIRED_IDS & set(ANTHROPIC_MODELS.values())
+
+
+def test_every_default_and_alias_has_a_price():
+    assert set(ANTHROPIC_MODELS.values()) <= set(MODEL_COSTS)
 
 
 class TestAnthropicSdkContract:
@@ -113,8 +153,8 @@ class TestOpenRouterBackend:
         # OpenRouter uses dot notation (4.5) and rejects Anthropic's dated
         # suffix (-20250929) with a 400 Bad Request.
         assert b.resolve_alias("haiku") == "anthropic/claude-haiku-4.5"
-        assert b.resolve_alias("sonnet") == "anthropic/claude-sonnet-4.5"
-        assert b.resolve_alias("opus") == "anthropic/claude-opus-4"
+        assert b.resolve_alias("sonnet") == "anthropic/claude-sonnet-4.6"
+        assert b.resolve_alias("opus") == "anthropic/claude-opus-4.6"
 
     def test_resolve_alias_promotes_bare_anthropic_id(self):
         b = OpenRouterBackend(api_key="k")

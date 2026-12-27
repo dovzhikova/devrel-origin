@@ -41,9 +41,12 @@ MODELS = dict(ANTHROPIC_MODELS)
 # `openai/...`) are stripped to their base model id at lookup time so we
 # don't have to duplicate every Anthropic price under both keys.
 MODEL_COSTS: dict[str, dict[str, float]] = {
+    "claude-opus-4-6": {"input": 5.0, "output": 25.0},
+    "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
+    "claude-haiku-4-5-20251001": {"input": 1.0, "output": 5.0},
+    # Retired by Anthropic, kept so that older cost rows still count as priced.
     "claude-opus-4-0-20250514": {"input": 15.0, "output": 75.0},
-    DEFAULT_MODEL: {"input": 3.0, "output": 15.0},
-    "claude-haiku-4-5-20251001": {"input": 0.80, "output": 4.0},
+    "claude-sonnet-4-5-20250929": {"input": 3.0, "output": 15.0},
     # OpenAI models routed via OpenRouter; pricing per OpenAI public list.
     "gpt-4o": {"input": 2.5, "output": 10.0},
     "gpt-4o-mini": {"input": 0.15, "output": 0.60},
