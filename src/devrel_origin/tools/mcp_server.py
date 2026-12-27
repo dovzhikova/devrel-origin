@@ -285,7 +285,7 @@ class MCPServer:
         self._tools["search_devrel_ai_agents_docs"] = ToolDefinition(
             name="search_devrel_ai_agents_docs",
             description=(
-                "Search OpenClaw documentation for a topic. "
+                "Search the product documentation for a topic. "
                 "Returns relevant doc pages with snippets."
             ),
             input_schema={
@@ -318,7 +318,7 @@ class MCPServer:
 
         self._tools["search_discourse"] = ToolDefinition(
             name="search_discourse",
-            description="Search OpenClaw community forum.",
+            description="Search the community forum.",
             input_schema={
                 "type": "object",
                 "properties": {

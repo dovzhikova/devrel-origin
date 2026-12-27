@@ -1,6 +1,7 @@
 """Tests for src/devrel_origin/tools/github_tools.py using respx to mock httpx calls."""
 
 import httpx
+import pytest
 import respx
 
 from devrel_origin.tools.github_tools import (
@@ -63,7 +64,19 @@ SAMPLE_PR_ITEM = {
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _repo(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPO", "openclaw/openclaw")
+
+
 class TestGitHubToolsInit:
+    async def test_without_a_repository_nothing_is_requested(self, monkeypatch):
+        monkeypatch.delenv("GITHUB_REPO")
+        gh = GitHubTools(token="t")
+        with respx.mock, pytest.raises(ValueError, match="No GitHub repository"):
+            await gh.fetch_recent_issues()
+        await gh.close()
+
     async def test_init_with_token(self):
         gh = GitHubTools(token="ghp_testtoken123")
         try:

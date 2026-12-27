@@ -426,3 +426,48 @@ def test_agents_work_for_the_configured_product(tmp_path, monkeypatch):
     for agent in (atlas.kai, atlas.iris, atlas.nova, atlas.sage, atlas.vox):
         assert "OpenClaw" not in agent.SYSTEM_PROMPT
         assert "{product_name}" not in agent.SYSTEM_PROMPT
+
+
+@pytest.fixture
+def acme(tmp_path, monkeypatch):
+    for key in ("PRODUCT_URL", "GITHUB_REPO", "BRAVE_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("FIRECRAWL_API_KEY", "x")
+    monkeypatch.chdir(tmp_path)
+    paths = _make_paths(tmp_path)
+    paths.config_file.write_text(
+        '[project]\nname = "Acme"\nurl = "https://acme.dev"\ngithub_repo = "acme/tool"\n'
+    )
+    return paths
+
+
+def test_every_command_reads_the_configured_repo_and_docs(acme):
+    from rich.console import Console
+
+    from devrel_origin.cli.argus import _build_argus
+    from devrel_origin.cli.content import _build_kai
+    from devrel_origin.cli.kb import _build_harvester
+
+    atlas = build_atlas_or_exit(acme, Console())
+    for search in (atlas.kai.search_tools, _build_kai(acme, None).search_tools):
+        assert (search.docs_url, search.repo) == ("https://acme.dev", "acme/tool")
+    argus = _build_argus(acme.state_db, _resolve_github_repo(acme))
+    assert argus._collectors["github"].client.repo == atlas.github_tools.repo == "acme/tool"
+    assert [s.url for s in _build_harvester(acme).sources] == [
+        "https://acme.dev",
+        "https://raw.githubusercontent.com/acme/tool/HEAD/README.md",
+    ]
+
+
+def test_an_unnamed_repo_is_never_someone_elses(acme):
+    from rich.console import Console
+
+    from devrel_origin.cli.kb import _build_harvester
+
+    acme.config_file.write_text('[project]\nname = "Acme"\n')
+    atlas = build_atlas_or_exit(acme, Console())
+    assert atlas.github_tools is None
+    assert (atlas.kai.search_tools.docs_url, atlas.kai.search_tools.repo) == ("", "")
+    assert _build_harvester(acme).sources == []

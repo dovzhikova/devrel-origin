@@ -16,6 +16,7 @@ from rich.console import Console
 from devrel_origin.cli._common import (
     _build_llm_client as _build_project_llm_client,
     _load_agent_config,
+    _resolve_github_repo,
 )
 from devrel_origin.core.kai import Kai
 from devrel_origin.core.llm import LLMClient
@@ -47,6 +48,7 @@ def _build_kai(paths: ProjectPaths, llm_client: LLMClient) -> Kai:
         api_key=os.environ.get("POSTHOG_API_KEY", ""),
         project_id=os.environ.get("POSTHOG_PROJECT_ID", ""),
     )
+    config = _load_agent_config(paths)
     search_tools: SearchTools | None = None
     if (
         os.environ.get("FIRECRAWL_API_KEY", "").strip()
@@ -55,13 +57,15 @@ def _build_kai(paths: ProjectPaths, llm_client: LLMClient) -> Kai:
         search_tools = SearchTools(
             firecrawl_api_key=os.environ.get("FIRECRAWL_API_KEY", ""),
             brave_api_key=os.environ.get("BRAVE_API_KEY", ""),
+            docs_url=config.product_url,
+            repo=_resolve_github_repo(paths),
         )
     return Kai(
         api_client=posthog,
         knowledge_base_path=paths.kb_dir,
         llm_client=llm_client,
         search_tools=search_tools,
-        product_name=_load_agent_config(paths).product_name or "the target product",
+        product_name=config.product_name or "the target product",
     )
 
 
@@ -255,7 +259,7 @@ def audit_command(
         body = file.read_text()
         repo_facts: list[dict] | None = None
         if ground:
-            repo_facts = await _fetch_repo_facts()
+            repo_facts = await _fetch_repo_facts(_resolve_github_repo(paths))
         try:
             result = await run_pipeline(
                 initial_draft=body,
@@ -289,15 +293,14 @@ def audit_command(
     asyncio.run(_do())
 
 
-async def _fetch_repo_facts() -> list[dict] | None:
+async def _fetch_repo_facts(repo: str) -> list[dict] | None:
     """Fetch draft-independent repo facts (commits + stats) for grounding.
     Degrades to None when the GitHub client is unavailable."""
-    repo = os.environ.get("GITHUB_REPO", "").strip()
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     try:
         from devrel_origin.tools.github_tools import GitHubTools
 
-        gh = GitHubTools(token=token, repo=repo) if repo else GitHubTools(token=token)
+        gh = GitHubTools(token=token, repo=repo)
         try:
             return await gh.get_repo_facts()
         finally:

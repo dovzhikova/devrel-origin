@@ -17,7 +17,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from devrel_origin.cli._common import find_paths_or_exit
+from devrel_origin.cli._common import _resolve_github_repo, find_paths_or_exit
 from devrel_origin.core.argus import (
     Argus,
     PerformanceReport,
@@ -48,7 +48,7 @@ def _parse_since(since: str) -> timedelta:
     return timedelta(days=n * days)
 
 
-def _build_argus(state_db_path: Path) -> Argus:
+def _build_argus(state_db_path: Path, github_repo: str = "") -> Argus:
     """Construct Argus with real collectors. Patched in unit tests."""
     import os
 
@@ -67,7 +67,7 @@ def _build_argus(state_db_path: Path) -> Argus:
         api_key=os.environ.get("POSTHOG_API_KEY", ""),
         project_id=os.environ.get("POSTHOG_PROJECT_ID", ""),
     )
-    github_client = GitHubTools(token=os.environ.get("GITHUB_TOKEN", ""))
+    github_client = GitHubTools(token=os.environ.get("GITHUB_TOKEN", ""), repo=github_repo)
     instantly_client = InstantlyClient(
         api_key=os.environ.get("INSTANTLY_API_KEY", ""),
     )
@@ -432,7 +432,7 @@ def report_command(
     end = datetime.now(timezone.utc)
     start = end - delta
 
-    argus = _build_argus(paths.state_db)
+    argus = _build_argus(paths.state_db, _resolve_github_repo(paths))
     report = asyncio.run(argus.run(period_start=start, period_end=end))
 
     out_path = _write_markdown_deliverable(report, paths.deliverables_dir)

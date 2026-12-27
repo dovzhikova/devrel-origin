@@ -4,9 +4,17 @@ Uses respx to mock httpx calls — never hits real APIs.
 """
 
 import httpx
+import pytest
 import respx
 
 from devrel_origin.tools.search_tools import SearchResult, SearchTools
+
+
+@pytest.fixture(autouse=True)
+def _product(monkeypatch):
+    monkeypatch.setenv("PRODUCT_URL", "https://openclaw.ai")
+    monkeypatch.setenv("GITHUB_REPO", "openclaw/openclaw")
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -622,3 +630,25 @@ class TestFetchOfficialDocs:
                 await search.close()
 
         assert result == ""
+
+
+class TestWhoseDocs:
+    async def test_uses_the_product_it_was_given(self):
+        search = SearchTools(docs_url="https://acme.dev/", repo="acme/tool")
+        with respx.mock(assert_all_called=False) as mock:
+            mcp = mock.get("https://gitmcp.io/acme/tool").mock(return_value=httpx.Response(404))
+            docs = mock.get("https://acme.dev/api/search").mock(
+                return_value=httpx.Response(200, json={"results": []})
+            )
+            assert await search.fetch_official_docs("setup") == ""
+        await search.close()
+        assert mcp.called and docs.called
+
+    async def test_unknown_product_looks_nothing_up(self, monkeypatch):
+        monkeypatch.delenv("PRODUCT_URL")
+        monkeypatch.delenv("GITHUB_REPO")
+        search = SearchTools()
+        with respx.mock:  # any request would fail the test
+            assert await search.fetch_official_docs("setup") == ""
+            assert await search.search_devrel_ai_agents_docs("setup") == []
+        await search.close()

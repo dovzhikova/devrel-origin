@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import asyncio
 import os
-from pathlib import Path
 
 import typer
 from rich.console import Console
 
-from devrel_origin.cli._common import find_paths_or_exit
-from devrel_origin.tools.kb_harvester import KBHarvester
+from devrel_origin.cli._common import (
+    _load_agent_config,
+    _resolve_github_repo,
+    find_paths_or_exit,
+)
+from devrel_origin.project.paths import ProjectPaths
+from devrel_origin.tools.kb_harvester import KBHarvester, default_sources
 
 console = Console()
 
@@ -27,9 +31,12 @@ kb_app = typer.Typer(
 )
 
 
-def _build_harvester(kb_path: Path) -> KBHarvester:
-    api_key = os.environ.get("FIRECRAWL_API_KEY", "")
-    return KBHarvester(kb_path=kb_path, firecrawl_api_key=api_key)
+def _build_harvester(paths: ProjectPaths) -> KBHarvester:
+    return KBHarvester(
+        kb_path=paths.kb_dir,
+        firecrawl_api_key=os.environ.get("FIRECRAWL_API_KEY", ""),
+        sources=default_sources(_load_agent_config(paths).product_url, _resolve_github_repo(paths)),
+    )
 
 
 @kb_app.command("add")
@@ -41,7 +48,7 @@ def add(
 ) -> None:
     """Harvest a single URL into the project KB."""
     paths = find_paths_or_exit(console)
-    harvester = _build_harvester(paths.kb_dir)
+    harvester = _build_harvester(paths)
 
     async def _do() -> None:
         try:
@@ -77,7 +84,13 @@ def list_docs() -> None:
 def refresh() -> None:
     """Re-harvest all configured KB sources."""
     paths = find_paths_or_exit(console)
-    harvester = _build_harvester(paths.kb_dir)
+    harvester = _build_harvester(paths)
+    if not harvester.sources:
+        console.print(
+            "[yellow]Nothing to harvest.[/yellow] Set url or github_repo under "
+            "\\[project] in .devrel/config.toml, or use `devrel kb add URL`."
+        )
+        return
 
     async def _do() -> None:
         try:

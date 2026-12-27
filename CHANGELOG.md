@@ -26,6 +26,12 @@
   `[project]` in `.devrel/config.toml`, and matches spellings such as
   `acme-tool` and `acme tool`. The Kai, Sage, Iris, Nova and Vox prompts no
   longer describe OpenClaw.
+- **Tutorials, analytics and `devrel kb refresh` could read OpenClaw.** Without
+  `PRODUCT_URL` or `GITHUB_REPO` in the environment, the docs lookup, the GitHub
+  tools and the knowledge base sources used openclaw.ai and `openclaw/openclaw`.
+  They now use `url` and `github_repo` under `[project]`, and look nothing up
+  when these are missing. With a Firecrawl or Brave key, the docs lookup asks
+  gitmcp.io for that repository.
 - **`devrel marketing social` could write a blog post** when the topic said
   "blog", "article" or "SEO". The command now decides, not the topic.
 - **New drafts were invisible to Git.** `devrel init` ignored all of
