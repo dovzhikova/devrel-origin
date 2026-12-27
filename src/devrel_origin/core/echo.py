@@ -327,8 +327,8 @@ class Echo:
         """Parse a search result into a SocialMention if it mentions the brand."""
         text = f"{result.title} {result.snippet}".lower()
 
-        # Check if brand is actually mentioned
-        if not any(alias in text for alias in aliases):
+        # Whole words only, or "Origin" would match "original".
+        if not any(re.search(rf"(?<!\w){re.escape(a)}(?!\w)", text) for a in aliases):
             return None
 
         sentiment = self._classify_sentiment(text)

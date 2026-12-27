@@ -384,3 +384,20 @@ class TestToolHandlerDelegation:
 
         server._search.web_search.assert_awaited_once_with(query="posthog alternatives", limit=3)
         assert result[0]["title"] == "Web page"
+
+
+def test_main_passes_the_project_repository_and_docs(monkeypatch):
+    from devrel_origin.tools import mcp_server
+
+    monkeypatch.delenv("GITHUB_REPO", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setattr("sys.argv", ["mcp_server"])
+    monkeypatch.setattr(mcp_server, "product_in_reach", lambda: ("https://acme.dev", "acme/tool"))
+    seen = []
+
+    async def run(self):
+        seen.append((self._github.repo, self._search.repo, self._search.docs_url))
+
+    monkeypatch.setattr(mcp_server.MCPServer, "run", run)
+    mcp_server.main()
+    assert seen == [("acme/tool", "acme/tool", "https://acme.dev")]

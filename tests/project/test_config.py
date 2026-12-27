@@ -87,3 +87,18 @@ def test_partial_model_section_uses_defaults(tmp_path):
     assert cfg.model.default == "claude-opus-4-7"
     assert cfg.model.cheap == ModelConfig().cheap  # default preserved
     assert cfg.model.opus_opt_in is True  # default preserved
+
+
+def test_product_in_reach_reads_the_project_around_the_folder(tmp_path, monkeypatch):
+    from devrel_origin.project.config import product_in_reach
+
+    monkeypatch.chdir(tmp_path)
+    assert product_in_reach() == ("", "")
+    (tmp_path / ".devrel").mkdir()
+    config = tmp_path / ".devrel" / "config.toml"
+    config.write_text(
+        '[project]\nname = "A"\nurl = "https://acme.dev"\ngithub_repo = "acme/tool"\n'
+    )
+    assert product_in_reach() == ("https://acme.dev", "acme/tool")
+    config.write_text("not toml")
+    assert product_in_reach() == ("", "")

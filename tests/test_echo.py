@@ -116,6 +116,23 @@ class TestEchoExecute:
         assert len(queries) == 3 and all(q.endswith("Acme Tool") for q in queries)
         assert result["brand"] == (await echo.scan_weekly()).brand == "Acme Tool"
 
+    async def test_a_name_inside_another_word_is_not_a_mention(
+        self, posthog_client, knowledge_base_path, mock_search_tools
+    ):
+        mock_search_tools.web_search = AsyncMock(
+            side_effect=[
+                [
+                    SearchResult(title=title, url="https://x.test", snippet="", source="web")
+                    for title in ("The original idea", "Trying Origin's CLI")
+                ],
+                [],
+                [],
+            ]
+        )
+        echo = Echo(posthog_client, knowledge_base_path, mock_search_tools, product_name="Origin")
+        result = await echo.execute("Scan")
+        assert [m["title"] for m in result["top_mentions"]] == ["Trying Origin's CLI"]
+
     async def test_without_a_product_name_nothing_is_searched(
         self, posthog_client, knowledge_base_path, mock_search_tools
     ):

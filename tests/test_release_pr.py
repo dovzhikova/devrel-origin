@@ -335,6 +335,16 @@ async def test_refused_pull_request_is_opened_later_without_the_model(repo, path
     assert "1 of 1" in repo.pulls[0]["body"]
 
 
+async def test_the_retry_keeps_the_base_of_the_branch(repo, paths):
+    repo.branches["release/2.x"] = {}
+    repo.can_open_pulls = False
+    with pytest.raises(ReleasePRError):
+        await _run(paths, FakeBackend(), base="release/2.x")
+    repo.can_open_pulls = True
+    await _run(paths, FakeBackend())
+    assert repo.pulls[0]["base"] == "release/2.x"
+
+
 async def test_someone_elses_branch_is_left_alone(repo, paths):
     repo.branches["marketing/v2.4.0"] = {"notes.md": "mine"}
     backend = FakeBackend()
@@ -398,6 +408,13 @@ async def test_marketing_only_release_does_not_feed_on_itself(repo, paths):
     result = await _run(paths, backend)
     assert result.status == "skipped"
     assert backend.prompts == []
+
+
+async def test_the_teams_own_files_in_the_folder_count(repo, paths):
+    repo.files = [{"filename": "marketing/notes.md", "additions": 9, "patch": "+New positioning"}]
+    backend = FakeBackend()
+    assert (await _run(paths, backend, artifacts=("blog",))).status == "opened"
+    assert "New positioning" in backend.prompts[0]
 
 
 async def test_own_earlier_drafts_are_not_evidence(repo, paths):
@@ -622,3 +639,4 @@ async def test_full_mode_runs_the_pipeline_for_prose_only(repo, paths, monkeypat
     assert files["marketing/release-v2.4.0/blog.md"] == "Edited.\n"
     assert files["marketing/release-v2.4.0/changelog-v2.4.0.md"].startswith("You can now")
     assert "could not confirm 2 claims" in repo.pulls[0]["body"]
+    assert "1 claim with a source no longer in these words" in repo.pulls[0]["body"]

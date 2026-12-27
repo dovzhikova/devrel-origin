@@ -39,6 +39,7 @@ from devrel_origin.core.sage import Sage
 from devrel_origin.core.sentinel import Sentinel
 from devrel_origin.core.vox import Vox
 from devrel_origin.core.watchdog import Watchdog
+from devrel_origin.project.config import product_in_reach
 from devrel_origin.tools.api_client import PostHogClient
 from devrel_origin.tools.github_tools import GitHubTools
 from devrel_origin.tools.instantly_client import InstantlyClient
@@ -1438,9 +1439,12 @@ async def main():
         else None
     )
 
+    project_url, project_repo = product_in_reach()
+    github_repo = os.environ.get("GITHUB_REPO", "").strip() or project_repo
     github_tools = (
         GitHubTools(
             token=os.environ.get("GITHUB_TOKEN", ""),
+            repo=github_repo,
         )
         if os.environ.get("GITHUB_TOKEN")
         else None
@@ -1449,6 +1453,8 @@ async def main():
     search = SearchTools(
         firecrawl_api_key=os.environ.get("FIRECRAWL_API_KEY", ""),
         brave_api_key=os.environ.get("BRAVE_API_KEY", ""),
+        docs_url=config.product_url or project_url,
+        repo=github_repo,
     )
 
     instantly_client = (

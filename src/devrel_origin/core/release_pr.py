@@ -263,8 +263,9 @@ def _clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit].rstrip() + "\n[cut]"
 
 
-def _in_dir(path: str, directory: str) -> bool:
-    return path == directory or path.startswith(directory + "/")
+def _is_own_draft(path: str, out_dir: str) -> bool:
+    """A file from an earlier run. Other files in the folder are the team's."""
+    return path.startswith(f"{out_dir}/release-") and "/" in path[len(out_dir) + 1 :]
 
 
 async def collect_evidence(
@@ -292,8 +293,8 @@ async def collect_evidence(
     else:
         commits = await github.commits_up_to(head_sha, MAX_COMMITS)
 
-    own_files = [f for f in files if _in_dir(f.path, out_dir)]
-    files = [f for f in files if not _in_dir(f.path, out_dir)]
+    own_files = [f for f in files if _is_own_draft(f.path, out_dir)]
+    files = [f for f in files if not _is_own_draft(f.path, out_dir)]
 
     numbers = pull_numbers(commits)
     pulls = [
@@ -301,7 +302,7 @@ async def collect_evidence(
     ]
     if len(numbers) > PR_FETCH_LIMIT:
         extra = len(numbers) - PR_FETCH_LIMIT
-        left_out.append({"id": "pull requests", "reason": f"{extra} over the limit"})
+        left_out.append({"id": "pull requests", "reason": f"the {extra} oldest are over the limit"})
     readme, docs_paths = await asyncio.gather(
         github.readme(head_sha), github.markdown_paths(head_sha)
     )
@@ -332,7 +333,7 @@ async def collect_evidence(
         items.append(EvidenceItem("diffstat", "Changed files", _clip(stat, 6_000)))
     if readme.strip():
         items.append(EvidenceItem("readme", "README", _clip(readme, MAX_README_CHARS)))
-    docs = [p for p in docs_paths if not _in_dir(p, out_dir)]
+    docs = [p for p in docs_paths if not _is_own_draft(p, out_dir)]
     if docs:
         items.append(EvidenceItem("docs-files", "Docs files", _clip("\n".join(docs), 4_000)))
 
@@ -665,6 +666,7 @@ def build_trace(
     evidence: Evidence,
     drafts: list[Draft],
     blocklist: list[str],
+    base: str,
     editorial_mode: str,
     usage: dict[str, Any],
     model: str,
@@ -698,6 +700,7 @@ def build_trace(
             "published_at": release.published_at,
         },
         "previous": evidence.previous,
+        "base": base,
         "counts": evidence.counts,
         "model": model,
         "editorial_mode": editorial_mode,
@@ -749,6 +752,12 @@ def _file_warnings(entry: dict[str, Any]) -> list[str]:
         out += [f"{label}: {_quoted(v)}" for v in values[:5]]
         if len(values) > 5:
             out.append(f"{label}: {len(values) - 5} more, see {TRACE_FILE}")
+    dropped = sum(c["status"] == "not_in_draft" for c in entry.get("citations", []))
+    if dropped:
+        out.append(
+            f"{_count({'n': dropped}, 'n', 'claim')} with a source no longer in these words "
+            "in the text, so not traced."
+        )
     grounding = (entry.get("provenance") or {}).get("grounding_summary") or {}
     if grounding.get("flagged_count"):
         out.append(f"The grounding check could not confirm {grounding['flagged_count']} claims.")
@@ -832,6 +841,8 @@ async def _reuse_branch(
             raise ValueError("another release")
         body = render_pr_body({**trace, "repo": github.repo})
         files = [f["path"] for f in trace["files"]]
+        # The branch starts at the base of that run, so its pull request goes there.
+        base = str(trace.get("base") or base)
     except (ValueError, KeyError, TypeError) as exc:
         raise ReleasePRError(
             f"The branch {branch} exists, but it does not hold Origin's drafts for {tag}. "
@@ -913,7 +924,9 @@ async def run_release_pr(
     evidence = await collect_evidence(github, release, from_tag=options.from_tag, out_dir=out_dir)
     if evidence.only_marketing:
         return ReleasePRResult(
-            "skipped", f"{tag} changes only files in {out_dir}/, so there is nothing new.", tag=tag
+            "skipped",
+            f"{tag} changes only Origin's drafts in {out_dir}/, so there is nothing new.",
+            tag=tag,
         )
     if not release.body.strip() and not evidence.counts["commits"]:
         return ReleasePRResult("skipped", f"{tag} has no notes and no new commits.", tag=tag)
@@ -974,6 +987,7 @@ async def run_release_pr(
         evidence=evidence,
         drafts=drafts,
         blocklist=blocklist,
+        base=base,
         editorial_mode=options.editorial_mode,
         usage={k: usage[k] for k in ("total_input_tokens", "total_output_tokens", "total_calls")},
         model=llm_client.agent_models.get(AGENT_NAME, llm_client.model),

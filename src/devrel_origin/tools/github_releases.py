@@ -241,12 +241,24 @@ class GitHubReleases:
         try:
             resp = await self._send("GET", "/releases/latest", "read the latest release")
         except NotFoundError:
+            # Also the answer for a repository that is mistyped or out of reach,
+            # and then this raises.
+            await self.default_branch()
             return None
         return self._release(resp.json())
 
     async def list_releases(self) -> list[Release]:
-        resp = await self._send("GET", "/releases", "list releases", params={"per_page": 100})
-        return [self._release(i) for i in resp.json() if not i.get("draft")]
+        """Newest first, up to 1000, which is where GitHub stops too."""
+        found: list[Release] = []
+        for page in range(1, 11):
+            resp = await self._send(
+                "GET", "/releases", "list releases", params={"per_page": 100, "page": page}
+            )
+            items = resp.json()
+            found += [self._release(i) for i in items if not i.get("draft")]
+            if len(items) < 100:
+                break
+        return found
 
     async def commit_sha(self, ref: str) -> str:
         resp = await self._send("GET", f"/commits/{quote(ref, safe='')}", f"find the tag {ref}")
@@ -292,6 +304,7 @@ class GitHubReleases:
         return [self._commit(c) for c in resp.json()]
 
     async def merged_pulls(self, numbers: list[int]) -> list[MergedPull]:
+        """Commits arrive oldest first, so the newest pull requests are last."""
         gate = asyncio.Semaphore(5)
 
         async def fetch(number: int) -> MergedPull | None:
@@ -309,7 +322,7 @@ class GitHubReleases:
                 head_ref=(data.get("head") or {}).get("ref", ""),
             )
 
-        results = await asyncio.gather(*(fetch(n) for n in numbers[:PR_FETCH_LIMIT]))
+        results = await asyncio.gather(*(fetch(n) for n in numbers[-PR_FETCH_LIMIT:]))
         return [r for r in results if r is not None]
 
     async def readme(self, sha: str) -> str:

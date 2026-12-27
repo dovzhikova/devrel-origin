@@ -12,6 +12,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from devrel_origin.project.paths import ProjectNotFoundError, ProjectPaths, find_devrel_root
+
 
 class ConfigError(Exception):
     """Raised when config.toml is malformed or missing required fields."""
@@ -73,3 +75,13 @@ class ProjectConfig:
             warn_at_pct=int(budget_raw.get("warn_at_pct", bdefaults.warn_at_pct)),
         )
         return cls(project=identity, model=model, budget=budget)
+
+
+def product_in_reach() -> tuple[str, str]:
+    """URL and GitHub repository of the project around the current folder, or
+    empty strings. For entry points that run without the `devrel` CLI."""
+    try:
+        config = ProjectConfig.load(ProjectPaths.from_root(find_devrel_root()).config_file)
+    except (ProjectNotFoundError, ConfigError, OSError, tomllib.TOMLDecodeError):
+        return "", ""
+    return config.project.url, str(config.project.github_repo or "")

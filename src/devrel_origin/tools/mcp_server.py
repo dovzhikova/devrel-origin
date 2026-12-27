@@ -14,6 +14,7 @@ import sys
 from dataclasses import asdict
 from typing import Any, Callable, Coroutine, Optional
 
+from devrel_origin.project.config import product_in_reach
 from devrel_origin.tools.api_client import InsightQuery, PostHogClient
 from devrel_origin.tools.github_tools import GitHubTools
 from devrel_origin.tools.search_tools import SearchTools
@@ -85,6 +86,8 @@ class MCPServer:
         github_token: str = "",
         firecrawl_api_key: str = "",
         brave_api_key: str = "",
+        product_url: str = "",
+        github_repo: str = "",
     ):
         # Initialize tool clients
         self._posthog = (
@@ -93,11 +96,13 @@ class MCPServer:
             else None
         )
 
-        self._github = GitHubTools(token=github_token) if github_token else None
+        self._github = GitHubTools(token=github_token, repo=github_repo) if github_token else None
 
         self._search = SearchTools(
             firecrawl_api_key=firecrawl_api_key,
             brave_api_key=brave_api_key,
+            docs_url=product_url,
+            repo=github_repo,
         )
 
         # Build tool registry
@@ -563,12 +568,15 @@ def main() -> None:
         stream=sys.stderr,  # Keep logs on stderr, JSON-RPC on stdout
     )
 
+    product_url, github_repo = product_in_reach()
     server = MCPServer(
         posthog_api_key=os.environ.get("POSTHOG_API_KEY", ""),
         posthog_project_id=os.environ.get("POSTHOG_PROJECT_ID", ""),
         github_token=os.environ.get("GITHUB_TOKEN", ""),
         firecrawl_api_key=os.environ.get("FIRECRAWL_API_KEY", ""),
         brave_api_key=os.environ.get("BRAVE_API_KEY", ""),
+        product_url=product_url,
+        github_repo=os.environ.get("GITHUB_REPO", "").strip() or github_repo,
     )
 
     asyncio.run(server.run())

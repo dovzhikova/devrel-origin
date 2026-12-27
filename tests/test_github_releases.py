@@ -96,7 +96,34 @@ async def test_tag_is_encoded_in_the_path(gh):
 @respx.mock
 async def test_no_release_yet_is_not_an_error(gh):
     respx.get(f"{API}/releases/latest").mock(return_value=httpx.Response(404, json={}))
+    repository = respx.get(API)
+    repository.mock(return_value=httpx.Response(200, json={"default_branch": "main"}))
     assert await gh.latest_release() is None
+    # The same answer for a repository nobody can see is an error.
+    repository.mock(return_value=httpx.Response(404, json={}))
+    with pytest.raises(NotFoundError, match="the token cannot see it"):
+        await gh.latest_release()
+
+
+@respx.mock
+async def test_releases_are_read_past_the_first_page(gh):
+    def page(request):
+        number = int(request.url.params["page"])
+        count = 100 if number == 1 else 1
+        return httpx.Response(200, json=[{"tag_name": f"v{number}.{i}"} for i in range(count)])
+
+    respx.get(f"{API}/releases").mock(side_effect=page)
+    releases = await gh.list_releases()
+    assert (len(releases), releases[-1].tag) == (101, "v2.0")
+
+
+@respx.mock
+async def test_pull_request_limit_keeps_the_newest(gh, monkeypatch):
+    monkeypatch.setattr("devrel_origin.tools.github_releases.PR_FETCH_LIMIT", 2)
+    respx.get(url__startswith=f"{API}/pulls/").mock(
+        return_value=httpx.Response(200, json={"title": "t"})
+    )
+    assert [p.number for p in await gh.merged_pulls([1, 2, 3])] == [2, 3]
 
 
 @respx.mock
