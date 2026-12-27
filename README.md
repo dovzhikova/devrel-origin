@@ -2,19 +2,24 @@
 
 Origin is GitHub-native marketing for devtool companies: an open-source CLI that drafts posts and docs from your repository, for your team to review in Git.
 
-The CLI is free under the MIT license. You pay only your model provider. It is not Origin, the personal finance app at useorigin.com, which is a separate product from a different company.
+The CLI is free under the MIT license. You pay your model provider, and a search provider if you use social listening or competitor research. It is not Origin, the personal finance app at useorigin.com, which is a separate product from a different company.
 
-Turn repository changes into a draft your team can review in Git. Origin writes the draft and its source trace under `.devrel/deliverables/`. You choose which files to commit and open the pull request.
+Turn repository changes into a draft your team can review in Git. Origin writes the draft and its source trace under `.devrel/deliverables/`. You choose which files to commit, or let `devrel release pr` open the pull request for a release.
 
 [Inspect the PostHog session replay tutorial and its validation record](https://useorigin.co/docs/examples#posthog-session-replay-nextjs) · [Follow the quickstart](https://useorigin.co/quickstart)
 
-For a GitHub release, [`devrel release pr`](docs/cli/release.md) drafts the content and opens the pull request itself. You review and merge.
+Origin is a marketing CLI. Install it with `pipx` and run it inside a project, the way you run `git` or `npm`:
 
-`devrel-origin` is a `pipx`-installable command-line tool that runs a 15-agent system against any project — community triage, social listening, theme extraction, growth experiments, content production, video tutorials, documentation, competitive intel, sales outreach, brand-consistent campaigns, and post-publish content performance analysis. Operates on a project repo the way `git`, `npm`, and `cargo` do.
+- **Releases:** [`devrel release pr`](docs/cli/release.md) drafts a release note, changelog entry, blog post, social thread, email and docs checklist for a GitHub release, and opens one pull request with them. You review and merge.
+- **Posts and tutorials:** `devrel content draft`, `devrel marketing blog`, `devrel marketing social`
+- **Docs:** `devrel docs build` writes architecture and API reference docs from your code
+- **Social listening:** `devrel listen` searches Reddit, Hacker News and X for mentions of your product
+- **GitHub issues:** `devrel triage` sorts the issues of the last seven days
+- **Competitor research:** `devrel intel COMPETITOR`
 
-Every piece of content the system produces flows through an 8-stage editorial pipeline (developmental edit → line edit → copy edit → anti-slop → reader-persona test → readability check → brand audit) so output reads like senior-editor work, not generic AI prose.
+Listening and competitor research need a Firecrawl or Brave search key. See [all commands](#commands).
 
-> Every deliverable in this repository was produced by the agent system itself.
+`devrel content draft` and `devrel release pr` write a quick first draft by default. Add `--editorial-mode full` to put it through the [editorial pipeline](#editorial-quality-pipeline), which is slower and costs more.
 
 ---
 
@@ -156,7 +161,7 @@ Global flags on most verbs: `--json` (machine-readable output) and `--quiet`.
 
 ## Editorial quality pipeline
 
-Every content-producing run (`devrel content draft`, `devrel content audit`, plus internal calls from `marketing`, `sales`, `kb`-driven tutorials) flows through 8 stages:
+`devrel marketing`, and `devrel content draft` with `--editorial-mode full`, run 8 stages. `devrel release pr --editorial-mode full` does the same for the release note, blog post and email. `devrel content audit` runs them on a draft you already have.
 
 ```
 1. Generate          KB-grounded; voice.md + style.md in prompt
