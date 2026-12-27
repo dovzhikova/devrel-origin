@@ -13,7 +13,10 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from devrel_origin.cli._common import _build_llm_client as _build_project_llm_client
+from devrel_origin.cli._common import (
+    _build_llm_client as _build_project_llm_client,
+    _load_agent_config,
+)
 from devrel_origin.core.kai import Kai
 from devrel_origin.core.llm import LLMClient
 from devrel_origin.project.paths import ProjectNotFoundError, ProjectPaths, find_devrel_root
@@ -58,6 +61,7 @@ def _build_kai(paths: ProjectPaths, llm_client: LLMClient) -> Kai:
         knowledge_base_path=paths.kb_dir,
         llm_client=llm_client,
         search_tools=search_tools,
+        product_name=_load_agent_config(paths).product_name or "the target product",
     )
 
 

@@ -30,8 +30,9 @@ DEFAULT_RETRY = {
 class AgentConfig:
     """Parsed agent configuration."""
 
-    product_name: str = os.getenv("PRODUCT_NAME", "OpenClaw")
-    product_url: str = os.getenv("PRODUCT_URL", "https://openclaw.ai")
+    # Empty when nothing names the product. Never another product's name.
+    product_name: str = os.getenv("PRODUCT_NAME", "")
+    product_url: str = os.getenv("PRODUCT_URL", "")
     budget_limit_usd: float = 10.0  # Weekly budget; 0 = unlimited
     agents: dict[str, Any] = field(default_factory=dict)
     workflow_order: list[str] = field(default_factory=lambda: list(DEFAULT_WORKFLOW_ORDER))
@@ -61,8 +62,8 @@ def load_config(path: Path) -> AgentConfig:
         raw = yaml.safe_load(f) or {}
 
     return AgentConfig(
-        product_name=raw.get("product_name", os.getenv("PRODUCT_NAME", "OpenClaw")),
-        product_url=raw.get("product_url", os.getenv("PRODUCT_URL", "https://openclaw.ai")),
+        product_name=raw.get("product_name", os.getenv("PRODUCT_NAME", "")),
+        product_url=raw.get("product_url", os.getenv("PRODUCT_URL", "")),
         budget_limit_usd=raw.get("budget_limit_usd", 10.0),
         agents=raw.get("agents", {}),
         workflow_order=raw.get("orchestration", {}).get("workflow_order", DEFAULT_WORKFLOW_ORDER),

@@ -25,7 +25,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from devrel_origin.cli._common import find_paths_or_exit
+from devrel_origin.cli._common import _load_agent_config, find_paths_or_exit
 from devrel_origin.core.iris import FeedbackTheme, Iris
 from devrel_origin.core.llm import LLMClient
 from devrel_origin.tools.api_client import PostHogClient
@@ -161,7 +161,12 @@ def _build_iris(paths) -> Iris:
     )
     llm = LLMClient(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
     llm.set_agent("iris")
-    return Iris(api_client=posthog, knowledge_base_path=paths.kb_dir, llm_client=llm)
+    return Iris(
+        api_client=posthog,
+        knowledge_base_path=paths.kb_dir,
+        llm_client=llm,
+        product_name=_load_agent_config(paths).product_name or "the target product",
+    )
 
 
 def _load_social_signals(db_path: Path, days: int) -> list[dict]:

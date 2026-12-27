@@ -8,6 +8,7 @@ from devrel_origin.core.echo import (
     Echo,
     SocialListeningReport,
     SocialMention,
+    _spellings,
 )
 from devrel_origin.tools.search_tools import SearchResult
 
@@ -27,6 +28,7 @@ def echo(posthog_client, knowledge_base_path, mock_search_tools):
         api_client=posthog_client,
         knowledge_base_path=knowledge_base_path,
         search_tools=mock_search_tools,
+        product_name="OpenClaw",
     )
 
 
@@ -102,6 +104,36 @@ class TestEchoExecute:
     async def test_execute_brand_default(self, echo):
         result = await echo.execute("Scan mentions")
         assert result["brand"] == "OpenClaw"
+
+    async def test_searches_for_the_configured_product(
+        self, posthog_client, knowledge_base_path, mock_search_tools
+    ):
+        echo = Echo(
+            posthog_client, knowledge_base_path, mock_search_tools, product_name="Acme Tool"
+        )
+        result = await echo.execute("Scan mentions")
+        queries = [c.args[0] for c in mock_search_tools.web_search.await_args_list]
+        assert len(queries) == 3 and all(q.endswith("Acme Tool") for q in queries)
+        assert result["brand"] == (await echo.scan_weekly()).brand == "Acme Tool"
+
+    async def test_without_a_product_name_nothing_is_searched(
+        self, posthog_client, knowledge_base_path, mock_search_tools
+    ):
+        result = await Echo(posthog_client, knowledge_base_path, mock_search_tools).execute("Scan")
+        assert result["status"] == "no_product_name"
+        mock_search_tools.web_search.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("name", "spellings"),
+        [
+            ("OpenClaw", ["openclaw", "open-claw", "open claw"]),
+            ("acme-tool", ["acme-tool", "acmetool", "acme tool"]),
+            ("Origin", ["origin"]),
+            ("C++", ["c++"]),
+        ],
+    )
+    def test_spellings(self, name, spellings):
+        assert _spellings(name) == spellings
 
 
 class TestSentimentClassification:

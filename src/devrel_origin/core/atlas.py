@@ -313,11 +313,13 @@ class Atlas:
         }
 
         # Initialize specialist agents with shared deps
+        product_name = self.config.product_name or "the target product"
         self.kai = Kai(
             api_client=api_client,
             knowledge_base_path=knowledge_base_path,
             llm_client=llm_client,
             search_tools=search_tools,
+            product_name=product_name,
         )
         self.sage = Sage(
             api_client=api_client,
@@ -329,11 +331,13 @@ class Atlas:
             knowledge_base_path=knowledge_base_path,
             search_tools=search_tools,
             llm_client=llm_client,
+            product_name=self.config.product_name,
         )
         self.iris = Iris(
             api_client=api_client,
             knowledge_base_path=knowledge_base_path,
             llm_client=llm_client,
+            product_name=product_name,
         )
         self.nova = Nova(
             api_client=api_client,
@@ -349,7 +353,6 @@ class Atlas:
             knowledge_base_path=knowledge_base_path,
             llm_client=llm_client,
         )
-        product_name = self.config.product_name
         self.rex = Rex(
             api_client=api_client,
             knowledge_base_path=knowledge_base_path,
@@ -833,7 +836,7 @@ class Atlas:
                         "analyze sentiment, flag churn risks, and identify community champions."
                     ),
                     "echo": (
-                        "Scan Reddit, Hacker News, and Twitter/X for OpenClaw mentions. "
+                        "Scan Reddit, Hacker News, and Twitter/X for product mentions. "
                         "Identify engagement opportunities and flag reputation risks."
                     ),
                     "dex": (

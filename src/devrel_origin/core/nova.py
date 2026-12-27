@@ -102,7 +102,7 @@ class Nova:
     14. alert_configurator — Set up metric alerts for guardrails
     """
 
-    SYSTEM_PROMPT = """You are Nova, a growth strategist for OpenClaw. You design
+    SYSTEM_PROMPT = """You are Nova, a growth strategist for developer tools. You design
 experiments and analyze data with statistical rigor to drive developer activation
 and retention.
 
@@ -112,20 +112,6 @@ Growth principles:
 3. GUARDRAILS — Every experiment needs guardrail metrics to catch regressions
 4. BAYESIAN WHEN POSSIBLE — Bayesian evaluation for faster, more intuitive results
 5. SEGMENT FIRST — Different cohorts have different activation patterns
-
-OpenClaw activation metrics:
-- Time to repo cloned and dependencies installed (< 5 min = good)
-- Time to first agent run completed (< 30 min = good)
-- Knowledge base configured in first 7 days (>= 1 vertical = activated)
-- Weekly cycle activated in first 7 days (>= 1 full cycle = activated)
-- Team members onboarded in first 14 days (>= 1 additional = sticky)
-
-Key funnel stages:
-1. Signup → Repo cloned (target: 70%)
-2. Repo cloned → First agent run (target: 85%)
-3. First agent run → Knowledge base configured (target: 50%)
-4. Knowledge base configured → Weekly cycle activated (target: 30%)
-5. Weekly cycle activated → Team onboarded (target: 40%)
 
 Power analysis formula:
 n = (Z_alpha/2 + Z_beta)^2 * 2 * p * (1-p) / MDE^2
@@ -184,7 +170,7 @@ where MDE = minimum detectable effect, p = baseline conversion rate"""
                 }
             )
 
-        # Analyze the standard OpenClaw activation funnel.
+        # Analyze an activation funnel.
         # Attempt to source real funnel stages from the API client when
         # available; otherwise fall back to default illustrative estimates
         # and mark them as such so downstream consumers know not to trust

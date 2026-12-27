@@ -34,7 +34,8 @@ class TestLoadAgentConfig:
         paths = _make_paths(tmp_path)
         # Note: no config.toml written
         config = _load_agent_config(paths)
-        assert config.product_name  # whatever the AgentConfig default resolves to
+        # Never another product's name.
+        assert config.product_name == os.getenv("PRODUCT_NAME", "")
         assert config.agent_timeouts == {}
         assert config.cro_in_run is False
         assert config.analytics_in_run is True
@@ -407,3 +408,21 @@ class TestEnvAutoLoad:
             # python-dotenv with override=False is the load path that
             # guarantees this.
             assert os.environ["ANTHROPIC_API_KEY"] == "from-shell"
+
+
+def test_agents_work_for_the_configured_product(tmp_path, monkeypatch):
+    from rich.console import Console
+
+    # This checkout carries prompts tuned on a sample product. Users do not get them.
+    monkeypatch.setattr("devrel_origin.core.base._OPTIMIZE_DIR", None)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.chdir(tmp_path)
+    paths = _make_paths(tmp_path)
+    paths.config_file.write_text('[project]\nname = "Acme Tool"\n')
+    atlas = build_atlas_or_exit(paths, Console())
+    assert atlas.echo.product_name == "Acme Tool"
+    for agent in (atlas.kai, atlas.iris):
+        assert "for Acme Tool." in agent.SYSTEM_PROMPT
+    for agent in (atlas.kai, atlas.iris, atlas.nova, atlas.sage, atlas.vox):
+        assert "OpenClaw" not in agent.SYSTEM_PROMPT
+        assert "{product_name}" not in agent.SYSTEM_PROMPT
